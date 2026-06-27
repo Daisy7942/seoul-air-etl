@@ -1,0 +1,198 @@
+from pathlib import Path
+import os
+
+import pandas as pd
+import pymysql
+from dotenv import load_dotenv
+
+
+load_dotenv()
+
+RAW_DIR = Path("data/raw")
+
+
+DB_CONFIG = {
+    "host": os.getenv("DB_HOST", "localhost"),
+    "user": os.getenv("DB_USER", "air_user"),
+    "password": os.getenv("DB_PASSWORD", "air1234!"),
+    "database": os.getenv("DB_NAME", "air_db"),
+    "charset": "utf8mb4",
+}
+
+
+COLUMN_MAP = {
+    "측정일시": "msrmt_dt",
+    "권역코드": "sarea_cd",
+    "권역명": "sarea_nm",
+    "측정소코드": "msrstn_cd",
+    "측정소명": "msrstn_nm",
+    "미세먼지 1시간(㎍/㎥)": "pm_hour",
+    "미세먼지 24시간(㎍/㎥)": "pm_aldy",
+    "초미세먼지(㎍/㎥)": "fpm",
+    "오존(ppm)": "ozon",
+    "이산화질소농도(ppm)": "ntdx",
+    "일산화탄소농도(ppm)": "cbmx",
+    "아황산가스농도(ppm)": "spdx",
+}
+
+
+INSERT_COLUMNS = [
+    "msrmt_dt",
+    "sarea_cd",
+    "sarea_nm",
+    "msrstn_cd",
+    "msrstn_nm",
+    "pm_hour",
+    "pm_aldy",
+    "fpm",
+    "ozon",
+    "ntdx",
+    "cbmx",
+    "spdx",
+]
+
+
+def read_csv_safely(file_path: Path):
+    encodings = ["utf-8-sig", "cp949", "euc-kr"]
+
+    for encoding in encodings:
+        try:
+            df = pd.read_csv(file_path, encoding=encoding)
+            return df, encoding
+        except UnicodeDecodeError:
+            continue
+
+    raise ValueError(f"CSV 인코딩을 읽을 수 없습니다: {file_path}")
+
+
+def to_text(value):
+    if pd.isna(value):
+        return None
+
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+
+    return str(value).strip()
+
+
+def to_number(value):
+    if pd.isna(value):
+        return None
+
+    value = str(value).strip()
+
+    if value == "" or value == "-":
+        return None
+
+    return float(value)
+
+
+def normalize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.rename(columns=COLUMN_MAP)
+
+    missing_columns = [col for col in INSERT_COLUMNS if col not in df.columns]
+
+    if missing_columns:
+        raise ValueError(f"필수 컬럼이 없습니다: {missing_columns}")
+
+    df = df[INSERT_COLUMNS].copy()
+
+    df["msrmt_dt"] = pd.to_datetime(
+        df["msrmt_dt"].astype(str),
+        format="%Y%m%d%H%M",
+        errors="coerce",
+    )
+
+    df = df.dropna(subset=["msrmt_dt"])
+
+    return df
+
+
+def make_records(df: pd.DataFrame):
+    records = []
+
+    for _, row in df.iterrows():
+        records.append((
+            row["msrmt_dt"].to_pydatetime(),
+            to_text(row["sarea_cd"]),
+            to_text(row["sarea_nm"]),
+            to_text(row["msrstn_cd"]),
+            to_text(row["msrstn_nm"]),
+            to_number(row["pm_hour"]),
+            to_number(row["pm_aldy"]),
+            to_number(row["fpm"]),
+            to_number(row["ozon"]),
+            to_number(row["ntdx"]),
+            to_number(row["cbmx"]),
+            to_number(row["spdx"]),
+        ))
+
+    return records
+
+
+def insert_records(records):
+    if not records:
+        return 0
+
+    conn = pymysql.connect(**DB_CONFIG)
+    cursor = conn.cursor()
+
+    sql = """
+    INSERT IGNORE INTO air_quality_hourly (
+        msrmt_dt,
+        sarea_cd,
+        sarea_nm,
+        msrstn_cd,
+        msrstn_nm,
+        pm_hour,
+        pm_aldy,
+        fpm,
+        ozon,
+        ntdx,
+        cbmx,
+        spdx
+    )
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """
+
+    cursor.executemany(sql, records)
+    inserted_count = cursor.rowcount
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return inserted_count
+
+
+def load_file(file_path: Path):
+    print(f"\n파일 처리 시작: {file_path}")
+
+    df, encoding = read_csv_safely(file_path)
+    print(f"인코딩: {encoding}")
+    print(f"원본 행 수: {len(df)}")
+
+    df = normalize_dataframe(df)
+    print(f"정리 후 행 수: {len(df)}")
+
+    records = make_records(df)
+
+    inserted_count = insert_records(records)
+    print(f"신규 저장 건수: {inserted_count}")
+
+
+def main():
+    csv_files = sorted(RAW_DIR.glob("*.csv"))
+
+    if not csv_files:
+        print("data/raw 폴더에 CSV 파일이 없습니다.")
+        return
+
+    for file_path in csv_files:
+        load_file(file_path)
+
+    print("\n초기 적재 완료")
+
+
+if __name__ == "__main__":
+    main()
