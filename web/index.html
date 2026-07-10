@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>서울 공기질 모니터링 대시보드</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="page-header">
+    <h1>서울 공기질 모니터링 대시보드</h1>
+    <div class="last-update">마지막 업데이트: <span id="lastUpdate">-</span></div>
+  </header>
+
+  <section class="stat-cards">
+    <div class="card stat-card">
+      <div class="stat-icon">🕒</div>
+      <div class="stat-body">
+        <div class="stat-label">기준 시간</div>
+        <div class="stat-value" id="statTime">-</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-icon" id="statStatusEmoji">🙂</div>
+      <div class="stat-body">
+        <div class="stat-label">현재 상태 (전체 평균 기준)</div>
+        <div class="stat-value" id="statStatus">-</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-body">
+        <div class="stat-label">최고 PM2.5 지역</div>
+        <div class="stat-value" id="statWorst">-</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="card map-card">
+      <h2>자치구별 공기질 지도 <span class="unit">(PM2.5)</span></h2>
+      <div class="map-wrap">
+        <div id="mapLegend" class="map-legend"></div>
+        <svg id="seoulMap" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="map-caption">(단위: ㎍/㎥) · 자치구를 클릭하면 상세 정보가 표시됩니다</div>
+      </div>
+    </div>
+
+    <div class="card trend-card">
+      <h2>최근 24시간 미세먼지 추이 <span class="unit">(㎍/㎥)</span>
+        <span class="trend-subtitle" id="trendSubtitle">-</span>
+      </h2>
+      <div class="chart-box">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="trend-legend">
+        <span class="trend-legend-item"><span class="trend-legend-line pm10"></span>PM10</span>
+        <span class="trend-legend-item"><span class="trend-legend-line pm25"></span>PM2.5</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="lower-grid">
+    <div class="card detail-card">
+      <h2 id="detailTitle">현재 공기질 안내</h2>
+      <div class="detail-district" id="detailDistrict">-</div>
+      <table class="detail-table">
+        <tbody>
+          <tr>
+            <th>PM10</th>
+            <td id="detailPm10">-</td>
+          </tr>
+          <tr>
+            <th>PM2.5</th>
+            <td id="detailPm25">-</td>
+          </tr>
+          <tr>
+            <th>오존(O3)</th>
+            <td id="detailOzone">-</td>
+          </tr>
+          <tr>
+            <th>상태</th>
+            <td class="detail-status-cell">
+              <span class="status-dot" id="detailStatusDot"></span>
+              <span id="detailStatusLabel">-</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="detail-note"><span class="detail-note-icon">ℹ️</span><span id="detailNote">-</span></div>
+    </div>
+
+    <div class="card top5-card">
+      <h2>현재 초미세먼지 높은 자치구 TOP 5 <span class="unit">(PM2.5)</span></h2>
+      <ol class="top5-list" id="top5List"></ol>
+      <div class="top5-axis">
+        <span></span>
+        <span></span>
+        <span class="top5-axis-ticks">
+          <span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span>
+        </span>
+        <span></span>
+      </div>
+      <div class="top5-unit">(단위: ㎍/㎥)</div>
+    </div>
+
+    <div class="card telegram-card">
+      <h2>💬 텔레그램 알림 <span class="badge-soon">준비 중</span></h2>
+      <div class="telegram-note">
+        해당 자치구 공기질이 기준을 넘으면 텔레그램으로 알림을 보내는 기능입니다.
+        현재는 화면 구성만 되어 있으며 실제 알림은 발송되지 않습니다.
+      </div>
+      <ul class="telegram-history">
+        <li>
+          <span class="telegram-msg">[공기질 알림] 초미세먼지가 나쁨 수준입니다. 외출 시 마스크를 착용하세요.</span>
+          <span class="telegram-time-placeholder">알림 예시</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    ※ 본 데이터는 서울시 대기환경 정보 기준이며, 측정소 및 기상 조건에 따라 달라질 수 있습니다.
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="/static/js/seoul-map-data.js"></script>
+<script src="/static/js/dashboard.js"></script>
+</body>
+</html>

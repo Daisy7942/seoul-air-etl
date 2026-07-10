@@ -120,6 +120,17 @@ MySQL에서 검증 SQL을 실행합니다.
 mysql -u air_user -p air_db < sql/validation_queries.sql
 ```
 
+## 8. 웹 대시보드 실행
+
+HTML/CSS/JavaScript 대시보드와 읽기 전용 데이터 API를 함께 실행합니다.
+
+```bash
+source .venv/bin/activate
+python src/web_server.py
+```
+
+브라우저에서 `http://localhost:8000`으로 접속합니다.
+
 ## 참고
 
 - `.env`, `.venv/`, `data/raw/`, `data/processed/`, `logs/`의 실제 파일은 Git에 포함하지 않습니다.
