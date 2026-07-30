@@ -31,7 +31,7 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 8px;
 }
 
 .page-header h1 {
@@ -42,6 +42,474 @@ body {
 .last-update {
   font-size: 13px;
   color: var(--text-sub);
+}
+
+/* tab nav */
+.tab-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+  padding: 10px 6px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+/* history filter bar */
+.filter-card {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 각 필터 그룹은 내용물 기준 자연스러운 폭을 유지하고 줄어들지 않는다.
+   화면이 좁아지면 .filter-card 자체가 줄바꿈되어 아래로 쌓인다(모바일 미디어쿼리 참고). */
+.filter-card > .filter-group,
+.filter-card > .filter-actions {
+  flex: 0 0 auto;
+}
+
+.range-block {
+  gap: 10px;
+}
+
+.range-row {
+  gap: 10px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-row input[type="date"],
+.filter-row select,
+#histDistrict {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-main);
+  background: #fff;
+}
+
+.range-row input[type="date"],
+.range-row button,
+#histDistrict {
+  font-size: 14px;
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+
+.range-row input[type="date"] {
+  min-width: 150px;
+}
+
+.filter-sep {
+  color: var(--text-sub);
+}
+
+.quick-range-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.unit-row {
+  gap: 0;
+}
+
+.quick-range-btn,
+.unit-btn {
+  appearance: none;
+  font-family: inherit;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.quick-range-btn {
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.unit-btn {
+  font-size: 14px;
+  border-radius: 0;
+  padding: 10px 18px;
+  position: relative;
+}
+
+.unit-btn:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.unit-btn:last-child {
+  border-radius: 0 10px 10px 0;
+  margin-left: -1px;
+}
+
+.quick-range-btn.active,
+.unit-btn.active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.unit-btn.active {
+  z-index: 1;
+}
+
+.filter-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.filter-actions .filter-label {
+  visibility: hidden;
+}
+
+.primary-btn,
+.secondary-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.search-btn {
+  font-size: 15px;
+  padding: 10px 24px;
+  border-radius: 10px;
+}
+
+/* 조회 카드가 한 줄로 나란히 배치되는 넓은 화면에서만 큰 사이즈를 적용한다.
+   좁은 화면(아래 900px 미디어쿼리)에서는 버튼이 열 전체 폭으로 늘어나므로
+   고정 px 패딩/마진을 그대로 쓰면 레이아웃이 어긋난다. */
+@media (min-width: 901px) {
+  .search-btn {
+    padding: 10px 63px;
+    margin-right: 36px;
+  }
+}
+
+.primary-btn {
+  border: none;
+  background: #2563eb;
+  color: #fff;
+}
+
+.primary-btn:hover {
+  background: #1d4ed8;
+}
+
+.secondary-btn {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-main);
+}
+
+.secondary-btn:hover {
+  background: #f7f8fa;
+}
+
+.export-group {
+  display: flex;
+  gap: 6px;
+}
+
+/* history summary cards */
+.summary-card {
+  margin-top: 16px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summary-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.summary-icon {
+  font-size: 20px;
+}
+
+.summary-label {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.summary-value {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.summary-sub {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+
+.filter-hint {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.filter-hint.error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* history data table */
+.table-card {
+  margin-top: 16px;
+}
+
+.table-export-btn {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 7px 12px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.data-table thead th {
+  color: var(--text-sub);
+  font-weight: 600;
+  font-size: 12px;
+  background: #f7f8fa;
+}
+
+.data-table tbody tr:hover {
+  background: #f7f8fa;
+}
+
+.data-table .status-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.table-empty {
+  text-align: center;
+  color: var(--text-sub);
+  padding: 24px 0;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.page-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.page-btn:hover:not([disabled]) {
+  background: #f7f8fa;
+}
+
+.page-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  font-weight: 700;
+}
+
+.page-btn[disabled] {
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.page-ellipsis {
+  color: var(--text-sub);
+  padding: 0 4px;
+}
+
+/* CSV 다운로드 모달 */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.modal-close {
+  appearance: none;
+  border: none;
+  background: none;
+  font-size: 16px;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 14px 20px;
+  overflow-y: auto;
+}
+
+.modal-desc {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin: 0 0 12px;
+}
+
+.modal-select-all {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.modal-section + .modal-section {
+  margin-top: 14px;
+}
+
+.modal-section-title {
+  font-size: 12px;
+  color: var(--text-sub);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.checkbox-label input[disabled] {
+  cursor: not-allowed;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
 }
 
 .card {
@@ -488,6 +956,43 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .filter-card {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .filter-card > .filter-group,
+  .filter-card > .filter-actions {
+    flex-basis: 100%;
+  }
+
+  /* 자치구 선택 · 조회 단위는 폭이 좁아 한 줄에 나란히 배치해도 된다.
+     조회 기간(range-block)과 조회 버튼만 한 줄 전체를 차지한다. */
+  .filter-card > .filter-group:not(.range-block) {
+    flex-basis: calc(50% - 10px);
+    flex-grow: 1;
+  }
+
+  .filter-actions {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  /* 데스크톱에서는 조회 버튼을 입력 줄과 높이를 맞추기 위한 투명 라벨 spacer지만,
+     세로로 쌓이는 모바일 레이아웃에서는 불필요한 빈 공간만 만든다. */
+  .filter-actions .filter-label {
+    display: none;
+  }
+
+  .checkbox-grid {
+    grid-template-columns: 1fr;
+  }
+
   /* 기준 시간·현재 상태·최고 지역 카드는 좁은 화면에서도 가로 배치를 유지한다. */
   .stat-cards {
     gap: 8px;
@@ -517,6 +1022,23 @@ body {
 @media (max-width: 520px) {
   .page {
     padding: 16px 12px 28px;
+  }
+
+  .quick-range-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .quick-range-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .range-row input[type="date"] {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 7px 6px;
+    font-size: 13px;
   }
 
   .page-header h1 {

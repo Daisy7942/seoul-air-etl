@@ -1,5 +1,7 @@
+import csv
+import io
 import os
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pymysql
@@ -7,6 +9,7 @@ import pymysql.cursors
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
@@ -88,6 +91,37 @@ def fetch_latest_readings(cursor, latest, name=None):
         params.append(name)
     cursor.execute(sql, params)
     return cursor.fetchall()
+
+
+# 과거 조회는 최대 3개월(약 92일)까지만 허용한다.
+MAX_RANGE_DAYS = 92
+
+# 대기질 항목 키 -> (CSV 헤더 이름, DB 컬럼명)
+POLLUTANT_COLUMNS = {
+    "pm10": ("PM10(㎍/㎥)", "pm_hour"),
+    "pm25": ("PM2.5(㎍/㎥)", "fpm"),
+    "ozone": ("오존(O3)(ppm)", "ozon"),
+    "no2": ("이산화질소(NO2)(ppm)", "ntdx"),
+    "co": ("일산화탄소(CO)(ppm)", "cbmx"),
+    "so2": ("아황산가스(SO2)(ppm)", "spdx"),
+}
+
+
+def parse_date_range(start: str, end: str):
+    try:
+        start_date = datetime.strptime(start, "%Y-%m-%d").date()
+        end_date = datetime.strptime(end, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="날짜 형식은 YYYY-MM-DD 이어야 합니다.")
+
+    if start_date > end_date:
+        raise HTTPException(status_code=400, detail="시작일이 종료일보다 늦을 수 없습니다.")
+    if (end_date - start_date).days > MAX_RANGE_DAYS:
+        raise HTTPException(status_code=400, detail=f"조회 기간은 최대 {MAX_RANGE_DAYS}일까지 가능합니다.")
+
+    start_dt = datetime.combine(start_date, datetime.min.time())
+    end_dt = datetime.combine(end_date, datetime.max.time().replace(microsecond=0))
+    return start_dt, end_dt
 
 
 app = FastAPI(title="서울 공기질 모니터링 API")
@@ -239,6 +273,238 @@ def get_top5():
                 for row in rows[:5]
             ],
         }
+    finally:
+        conn.close()
+
+
+POLLUTANT_SELECT = ", ".join(f"NULLIF({col}, 0) AS {key}" for key, (_, col) in POLLUTANT_COLUMNS.items())
+POLLUTANT_SELECT_AVG = ", ".join(f"AVG(NULLIF({col}, 0)) AS {key}" for key, (_, col) in POLLUTANT_COLUMNS.items())
+
+LIST_PAGE_SIZE = 10
+
+
+@app.get("/api/history/list")
+def get_history_list(
+    district: str = "all", start: str = "", end: str = "", granularity: str = "hourly", page: int = 1
+):
+    if granularity not in ("hourly", "daily"):
+        raise HTTPException(status_code=400, detail="granularity는 hourly 또는 daily 여야 합니다.")
+    page = max(1, page)
+    start_dt, end_dt = parse_date_range(start, end)
+
+    params = [start_dt, end_dt]
+    where_district = ""
+    if district != "all":
+        where_district = " AND msrstn_nm = %s"
+        params.append(district)
+
+    if granularity == "hourly":
+        base_sql = f"""
+            SELECT msrstn_nm, msrmt_dt, {POLLUTANT_SELECT}
+            FROM air_quality_hourly
+            WHERE msrmt_dt BETWEEN %s AND %s{where_district}
+        """
+        dt_fmt = "%Y-%m-%d %H:%M"
+    else:
+        base_sql = f"""
+            SELECT msrstn_nm, DATE(msrmt_dt) AS msrmt_dt, {POLLUTANT_SELECT_AVG}
+            FROM air_quality_hourly
+            WHERE msrmt_dt BETWEEN %s AND %s{where_district}
+            GROUP BY msrstn_nm, DATE(msrmt_dt)
+        """
+        dt_fmt = "%Y-%m-%d"
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(f"SELECT COUNT(*) AS cnt FROM ({base_sql}) t", params)
+            total = cursor.fetchone()["cnt"]
+
+            offset = (page - 1) * LIST_PAGE_SIZE
+            cursor.execute(
+                f"{base_sql} ORDER BY msrmt_dt DESC, msrstn_nm ASC LIMIT %s OFFSET %s",
+                params + [LIST_PAGE_SIZE, offset],
+            )
+            rows = cursor.fetchall()
+
+        items = []
+        for row in rows:
+            pm25 = float(row["pm25"]) if row["pm25"] is not None else None
+            st = status_for(pm25)
+            items.append({
+                "msrmt_dt": row["msrmt_dt"].strftime(dt_fmt),
+                "district": row["msrstn_nm"],
+                **{key: (round(float(row[key]), 3) if row[key] is not None else None) for key in POLLUTANT_COLUMNS},
+                "status": st["label"],
+                "status_color": st["color"],
+            })
+
+        total_pages = max(1, (total + LIST_PAGE_SIZE - 1) // LIST_PAGE_SIZE)
+
+        return {
+            "district": district,
+            "start": start,
+            "end": end,
+            "granularity": granularity,
+            "page": page,
+            "page_size": LIST_PAGE_SIZE,
+            "total": total,
+            "total_pages": total_pages,
+            "items": items,
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/history/summary")
+def get_history_summary(district: str = "all", start: str = "", end: str = ""):
+    start_dt, end_dt = parse_date_range(start, end)
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            params = [start_dt, end_dt]
+            where_district = ""
+            if district != "all":
+                where_district = " AND msrstn_nm = %s"
+                params.append(district)
+
+            cursor.execute(
+                f"""
+                SELECT AVG(NULLIF(fpm, 0)) AS avg_pm25, COUNT(NULLIF(fpm, 0)) AS cnt
+                FROM air_quality_hourly
+                WHERE msrmt_dt BETWEEN %s AND %s{where_district}
+                """,
+                params,
+            )
+            agg = cursor.fetchone()
+
+            base_where = f"WHERE fpm IS NOT NULL AND fpm > 0 AND msrmt_dt BETWEEN %s AND %s{where_district}"
+
+            cursor.execute(
+                f"""
+                SELECT msrstn_nm, fpm, msrmt_dt FROM air_quality_hourly
+                {base_where}
+                ORDER BY fpm DESC LIMIT 1
+                """,
+                params,
+            )
+            max_row = cursor.fetchone()
+
+            cursor.execute(
+                f"""
+                SELECT msrstn_nm, fpm, msrmt_dt FROM air_quality_hourly
+                {base_where}
+                ORDER BY fpm ASC LIMIT 1
+                """,
+                params,
+            )
+            min_row = cursor.fetchone()
+
+        def fmt_extreme(row):
+            if row is None:
+                return None
+            return {
+                "district": row["msrstn_nm"],
+                "pm25": float(row["fpm"]),
+                "msrmt_dt": row["msrmt_dt"].strftime("%Y-%m-%d %H:%M"),
+            }
+
+        avg_pm25 = float(agg["avg_pm25"]) if agg and agg["avg_pm25"] is not None else None
+
+        return {
+            "district": district,
+            "start": start,
+            "end": end,
+            "avg_pm25": round(avg_pm25, 1) if avg_pm25 is not None else None,
+            "avg_status": status_for(avg_pm25)["label"],
+            "max": fmt_extreme(max_row),
+            "min": fmt_extreme(min_row),
+            "count": agg["cnt"] if agg else 0,
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/history/export")
+def get_history_export(
+    district: str = "all",
+    start: str = "",
+    end: str = "",
+    granularity: str = "hourly",
+    columns: str = "pm10,pm25,ozone,no2,co,so2",
+    include_status: bool = True,
+):
+    if granularity not in ("hourly", "daily"):
+        raise HTTPException(status_code=400, detail="granularity는 hourly 또는 daily 여야 합니다.")
+
+    value_keys = [c.strip() for c in columns.split(",") if c.strip()]
+    if not value_keys or any(k not in POLLUTANT_COLUMNS for k in value_keys):
+        raise HTTPException(
+            status_code=400,
+            detail=f"columns는 {', '.join(POLLUTANT_COLUMNS)} 중 최소 1개 이상 이어야 합니다.",
+        )
+
+    start_dt, end_dt = parse_date_range(start, end)
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            params = [start_dt, end_dt]
+            where_district = ""
+            if district != "all":
+                where_district = " AND msrstn_nm = %s"
+                params.append(district)
+
+            if granularity == "hourly":
+                cursor.execute(
+                    f"""
+                    SELECT msrstn_nm, msrmt_dt, {POLLUTANT_SELECT}
+                    FROM air_quality_hourly
+                    WHERE msrmt_dt BETWEEN %s AND %s{where_district}
+                    ORDER BY msrmt_dt, msrstn_nm
+                    """,
+                    params,
+                )
+                dt_fmt = "%Y-%m-%d %H:%M"
+            else:
+                cursor.execute(
+                    f"""
+                    SELECT msrstn_nm, DATE(msrmt_dt) AS msrmt_dt, {POLLUTANT_SELECT_AVG}
+                    FROM air_quality_hourly
+                    WHERE msrmt_dt BETWEEN %s AND %s{where_district}
+                    GROUP BY msrstn_nm, DATE(msrmt_dt)
+                    ORDER BY msrmt_dt, msrstn_nm
+                    """,
+                    params,
+                )
+                dt_fmt = "%Y-%m-%d"
+            rows = cursor.fetchall()
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        header = ["측정시간", "자치구"] + [POLLUTANT_COLUMNS[k][0] for k in value_keys]
+        if include_status:
+            header.append("상태")
+        writer.writerow(header)
+
+        for row in rows:
+            dt_val = row["msrmt_dt"]
+            dt_str = dt_val.strftime(dt_fmt) if isinstance(dt_val, (date, datetime)) else str(dt_val)
+            values = [row[k] if row[k] is None else round(float(row[k]), 3) for k in value_keys]
+            line = [dt_str, row["msrstn_nm"]] + values
+            if include_status:
+                pm25 = float(row["pm25"]) if row["pm25"] is not None else None
+                line.append(status_for(pm25)["label"])
+            writer.writerow(line)
+
+        csv_bytes = ("﻿" + buf.getvalue()).encode("utf-8")
+        filename = f"air_quality_{start}_{end}.csv"
+        return Response(
+            content=csv_bytes,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     finally:
         conn.close()
 

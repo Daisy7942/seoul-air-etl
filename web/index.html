@@ -15,6 +15,13 @@
     <div class="last-update">마지막 업데이트: <span id="lastUpdate">-</span></div>
   </header>
 
+  <nav class="tab-nav">
+    <button type="button" class="tab-btn active" data-tab="current">🕒 현재 현황</button>
+    <button type="button" class="tab-btn" data-tab="history">📂 과거 조회</button>
+  </nav>
+
+  <div id="tabCurrent" class="tab-panel">
+
   <section class="stat-cards">
     <div class="card stat-card">
       <div class="stat-icon">🕒</div>
@@ -121,6 +128,153 @@
       </ul>
     </div>
   </section>
+
+  </div>
+
+  <div id="tabHistory" class="tab-panel" hidden>
+
+  <section class="card filter-card">
+    <div class="filter-group range-block">
+      <label class="filter-label">조회 기간</label>
+      <div class="filter-row range-row">
+        <input type="date" id="histStart">
+        <span class="filter-sep">~</span>
+        <input type="date" id="histEnd">
+      </div>
+      <div class="quick-range-row">
+        <button type="button" class="quick-range-btn" data-range="0">오늘</button>
+        <button type="button" class="quick-range-btn" data-range="1">어제</button>
+        <button type="button" class="quick-range-btn active" data-range="7">최근 7일</button>
+        <button type="button" class="quick-range-btn" data-range="30">최근 30일</button>
+        <button type="button" class="quick-range-btn" data-range="90">최근 90일</button>
+      </div>
+      <div class="filter-hint" id="histRangeHint"></div>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="histDistrict">자치구 선택</label>
+      <select id="histDistrict"></select>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label">조회 단위</label>
+      <div class="filter-row unit-row range-row">
+        <button type="button" class="unit-btn active" data-granularity="hourly">시간별</button>
+        <button type="button" class="unit-btn" data-granularity="daily">일별　</button>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <span class="filter-label" aria-hidden="true">조회</span>
+      <button type="button" id="histSearchBtn" class="primary-btn search-btn"> 조회</button>
+    </div>
+  </section>
+
+  <section class="card summary-card">
+    <h2>기간 요약 정보 <span class="unit" id="histSummarySubtitle">-</span></h2>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="summary-icon">📈</div>
+        <div class="summary-body">
+          <div class="summary-label">평균</div>
+          <div class="summary-value" id="histAvg">-</div>
+          <div class="summary-sub" id="histAvgStatus">-</div>
+        </div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon">🔺</div>
+        <div class="summary-body">
+          <div class="summary-label">최대</div>
+          <div class="summary-value" id="histMax">-</div>
+          <div class="summary-sub" id="histMaxSub">-</div>
+        </div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon">🔻</div>
+        <div class="summary-body">
+          <div class="summary-label">최소</div>
+          <div class="summary-value" id="histMin">-</div>
+          <div class="summary-sub" id="histMinSub">-</div>
+        </div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-icon">🗓️</div>
+        <div class="summary-body">
+          <div class="summary-label">측정 데이터 수</div>
+          <div class="summary-value" id="histCount">-</div>
+          <div class="summary-sub" id="histCountSub">-</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card table-card">
+    <h2>과거 데이터 목록 <span class="unit" id="histTableSubtitle">-</span>
+      <button type="button" id="histExportOpenBtn" class="secondary-btn table-export-btn">⬇ CSV 다운로드</button>
+    </h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>측정시간</th>
+            <th>자치구</th>
+            <th>PM10 (㎍/㎥)</th>
+            <th>PM2.5 (㎍/㎥)</th>
+            <th>오존(O3) (ppm)</th>
+            <th>이산화질소(NO2) (ppm)</th>
+            <th>일산화탄소(CO) (ppm)</th>
+            <th>아황산가스(SO2) (ppm)</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody id="histTableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="histPagination"></div>
+  </section>
+
+  </div>
+
+  <div id="csvModal" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>CSV 다운로드</h3>
+        <button type="button" id="csvModalClose" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">다운로드할 항목을 선택하세요.</p>
+
+        <label class="checkbox-label modal-select-all">
+          <input type="checkbox" id="csvSelectAll"> 전체 선택
+        </label>
+
+        <div class="modal-section">
+          <div class="modal-section-title">기본 정보</div>
+          <div class="checkbox-grid">
+            <label class="checkbox-label"><input type="checkbox" checked disabled> 측정시간</label>
+            <label class="checkbox-label"><input type="checkbox" checked disabled> 자치구</label>
+            <label class="checkbox-label"><input type="checkbox" id="csvColStatus" checked> 상태</label>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">대기질 항목</div>
+          <div class="checkbox-grid">
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="pm10" checked> PM10</label>
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="ozone"> 오존(O3)</label>
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="pm25" checked> PM2.5</label>
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="no2"> 이산화질소(NO2)</label>
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="co"> 일산화탄소(CO)</label>
+            <label class="checkbox-label"><input type="checkbox" class="csv-col" value="so2"> 아황산가스(SO2)</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="csvCancelBtn" class="secondary-btn">취소</button>
+        <button type="button" id="csvDownloadBtn" class="primary-btn">⬇ 다운로드</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="page-footer">
     ※ 본 데이터는 서울시 대기환경 정보 기준이며, 측정소 및 기상 조건에 따라 달라질 수 있습니다.
