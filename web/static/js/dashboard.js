@@ -335,16 +335,37 @@ async function selectDistrict(name) {
   await loadTrend(name);
 }
 
+function renderTelegramAlerts(alerts) {
+  const list = document.getElementById("telegramHistory");
+
+  if (!alerts.length) {
+    list.innerHTML = `<li><span class="telegram-msg">아직 발송된 알림이 없습니다.</span></li>`;
+    return;
+  }
+
+  list.innerHTML = alerts
+    .map(
+      (item) => `
+      <li>
+        <span class="telegram-msg">${item.message}</span>
+        <span class="telegram-time-placeholder">${item.sent_at}</span>
+      </li>`
+    )
+    .join("");
+}
+
 async function loadAll() {
-  const [summary, districtsRes, top5Res] = await Promise.all([
+  const [summary, districtsRes, top5Res, telegramRes] = await Promise.all([
     fetchJson("/api/summary"),
     fetchJson("/api/districts"),
     fetchJson("/api/top5"),
+    fetchJson("/api/telegram-alerts?limit=2"),
   ]);
 
   renderSummary(summary);
   currentMap.render(districtsRes.districts);
   renderTop5(top5Res.top5);
+  renderTelegramAlerts(telegramRes.alerts);
 
   if (selectedDistrict) {
     const detail = await fetchJson(`/api/district/${encodeURIComponent(selectedDistrict)}`);

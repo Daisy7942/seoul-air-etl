@@ -277,6 +277,39 @@ def get_top5():
         conn.close()
 
 
+@app.get("/api/telegram-alerts")
+def get_telegram_alerts(limit: int = 10):
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT msrmt_dt, previous_status, current_status, avg_fpm, message, sent_at
+                FROM telegram_alerts
+                ORDER BY sent_at DESC
+                LIMIT %s
+                """,
+                (limit,),
+            )
+            rows = cursor.fetchall()
+
+        return {
+            "alerts": [
+                {
+                    "msrmt_dt": row["msrmt_dt"].strftime("%Y-%m-%d %H:%M"),
+                    "previous_status": row["previous_status"],
+                    "current_status": row["current_status"],
+                    "avg_fpm": float(row["avg_fpm"]),
+                    "message": row["message"],
+                    "sent_at": row["sent_at"].strftime("%Y-%m-%d %H:%M"),
+                }
+                for row in rows
+            ]
+        }
+    finally:
+        conn.close()
+
+
 POLLUTANT_SELECT = ", ".join(f"NULLIF({col}, 0) AS {key}" for key, (_, col) in POLLUTANT_COLUMNS.items())
 POLLUTANT_SELECT_AVG = ", ".join(f"AVG(NULLIF({col}, 0)) AS {key}" for key, (_, col) in POLLUTANT_COLUMNS.items())
 
