@@ -147,9 +147,10 @@ python src/web_server.py
 
 ## 참고
 
-- `.env`, `.venv/`, `data/raw`·`data/processed`의 실제 데이터, `logs/`는 Git에 포함하지 않습니다. `data/raw/.gitkeep`, `data/processed/.gitkeep`, `logs/.gitkeep`는 폴더 유지를 위해 남겨둡니다.
+- `.env`, `.venv/`, `data/raw`·`data/processed`의 실제 데이터, `logs/`는 Git에 포함하지 않습니다.
+- `data/raw/.gitkeep`, `data/processed/.gitkeep`, `logs/.gitkeep`는 폴더 유지를 위해 남겨둡니다.
 - `scripts/run_initial_load.sh`, `scripts/run_api_incremental.sh`는 현재 프로젝트 경로를 `/home/smt06/seoul-air-etl`로 고정해 사용합니다. 다른 위치에서 실행하려면 스크립트의 `PROJECT_DIR` 값을 수정하세요.
-- 대기질 등급 기준(PM2.5 ㎍/㎥)은 좋음(0~15) / 보통(16~35) / 나쁨(36~75) / 매우 나쁨(76~)이며, 마스크 착용 권장 등 행동요령은 에어코리아 기준을 따릅니다.
+- 대기질 등급 기준(PM2.5 ㎍/㎥)은 좋음(0\~15)/ 보통(16\~35)/ 나쁨(36\~75)/ 매우 나쁨(76\~)이며, 마스크 착용 권장 등 행동요령은 에어코리아 기준을 따릅니다.
 
 ## 시연 모습
 
